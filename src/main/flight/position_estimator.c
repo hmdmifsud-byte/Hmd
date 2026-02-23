@@ -77,12 +77,14 @@ void positionEstimatorInit(void)
 
 void updateOpticalFlowPosition(void)
 {
+    DEBUG_SET(DEBUG_OPTICALFLOW_POS, 7, 100);
     if (!sensors(SENSOR_OPTICALFLOW) || !isOpticalflowHealthy()) {
         opticalFlowPosition.isValid = false;
         opticalFlowPosition.trust = 0.0f;
         return;
     }
 
+    DEBUG_SET(DEBUG_OPTICALFLOW_POS, 7, 200);
     if (!sensors(SENSOR_RANGEFINDER) || !rangefinderIsHealthy()) {
         opticalFlowPosition.isValid = false;
         opticalFlowPosition.trust = 0.0f;
@@ -97,12 +99,14 @@ void updateOpticalFlowPosition(void)
     const int32_t maxRangeCm = 400; // Default max range in cm
 #endif
 
+    DEBUG_SET(DEBUG_OPTICALFLOW_POS, 7, 300 + altitudeCm);
     if (altitudeCm < 10 || altitudeCm > maxRangeCm) {
         opticalFlowPosition.isValid = false;
         opticalFlowPosition.trust = 0.0f;
         return;
     }
 
+    DEBUG_SET(DEBUG_OPTICALFLOW_POS, 7, 400);
     // Get optical flow data
     const opticalflow_t *flow = getOpticalFlowData();
     if (flow == NULL) {
@@ -117,6 +121,7 @@ void updateOpticalFlowPosition(void)
 #else
     const int minQuality = 30; // Default minimum quality
 #endif
+    DEBUG_SET(DEBUG_OPTICALFLOW_POS, 7, 500 + flow->quality);
     if (flow->quality < minQuality) {
         opticalFlowPosition.isValid = false;
         opticalFlowPosition.trust = 0.0f;

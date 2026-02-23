@@ -572,7 +572,7 @@ void tasksInit(void)
 #endif
 
 #ifdef USE_POSITION_HOLD
-    setTaskEnabled(TASK_POSHOLD, featureIsEnabled(FEATURE_GPS));
+    setTaskEnabled(TASK_POSHOLD, featureIsEnabled(FEATURE_GPS) | featureIsEnabled(FEATURE_OPTICALFLOW));
 #endif
 
 #ifdef USE_MAG

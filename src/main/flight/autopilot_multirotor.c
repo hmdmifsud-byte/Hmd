@@ -154,7 +154,12 @@ void resetPositionControl(const gpsLocation_t *initialTargetLocation, unsigned t
     ap.targetLocation = *initialTargetLocation;
     ap.sticksActive = false;
     // set sanity check distance according to groundspeed at start, minimum of 10m
+#ifdef USE_GPS
     ap.sanityCheckDistance = sanityCheckDistance(gpsSol.groundSpeed);
+#else
+    // Set the sanity distance to 10m default
+    ap.sanityCheckDistance = sanityCheckDistance(1000);
+#endif
     for (unsigned i = 0; i < ARRAYLEN(ap.efAxis); i++) {
         // clear anything stored in the filter at first call
         resetEFAxisParams(&ap.efAxis[i], 1.0f);
@@ -271,6 +276,7 @@ void setSticksActiveStatus(bool areSticksActive)
     ap.sticksActive = areSticksActive;
 }
 
+#ifdef USE_GPS
 static void setTargetLocationByAxis(const gpsLocation_t* newTargetLocation, axisEF_e efAxisIdx)
 // not used at present but needed by upcoming GPS code
 {
@@ -280,13 +286,16 @@ static void setTargetLocationByAxis(const gpsLocation_t* newTargetLocation, axis
         ap.targetLocation.lat = newTargetLocation->lat; // update North-South / latitude position
     }
 }
+#endif
 
 bool positionControl(void)
 {
     unsigned debugAxis = gyroConfig()->gyro_filter_debug_axis;
     static vector2_t debugGpsDistance = { 0 };     // keep last calculated distance for DEBUG
     static vector2_t debugPidSumEF = { 0 };        // and last pidsum in EF
+#ifdef USE_GPS
     static uint16_t gpsStamp = 0;
+#endif
 
 #ifdef USE_OPTICALFLOW
     // Try optical flow position control first
@@ -365,7 +374,7 @@ bool positionControl(void)
             // Debug: P, I+II, D, PIDsum per axis
             DEBUG_SET(DEBUG_AUTOPILOT_PID, 0 + axis, lrintf(pidP * 100));
             DEBUG_SET(DEBUG_AUTOPILOT_PID, 2 + axis, lrintf((pidI + pidII) * 100));
-            DEBUG_SET(DEBUG_AUTOPILOT_PID, 4 + axis, lrintf(pidD * 1000));
+            DEBUG_SET(DEBUG_AUTOPILOT_PID, 4 + axis, lrintf(pidD * 100));
         }
 
         // Handle stick input and convert to body frame
@@ -383,8 +392,8 @@ bool positionControl(void)
         } else {
             // X should control Roll, Y should control Pitch
             // Direct mapping unlike GPS where rotation is required
-            anglesBF.v[AI_ROLL] = pidSum.x;   // X → Roll
-            anglesBF.v[AI_PITCH] = -pidSum.y;  // Y → Pitch
+            anglesBF.v[AI_ROLL] = pidSum.v[X];   // X → Roll
+            anglesBF.v[AI_PITCH] = -pidSum.v[Y];  // Y → Pitch
 
             // Limit angle vector to maxAngle
             const float mag = vector2Norm(&anglesBF);
@@ -401,6 +410,7 @@ bool positionControl(void)
     } else
 #endif // USE_OPTICALFLOW
 
+#ifdef USE_GPS
     // Fall back to GPS position control
     if (gpsHasNewData(&gpsStamp)) {
 #ifdef USE_OPTICALFLOW
@@ -549,10 +559,15 @@ bool positionControl(void)
         lastActiveSource = currentSource;
 #endif
     }
+#else
+    {
+        // Nothing to do if no GPS
+    }
+#endif // USE_GPS
 
     // Final output to pid.c Angle Mode at 100Hz with PT3 upsampling
     for (unsigned i = 0; i < RP_AXIS_COUNT; i++) {
-        // note: upsampling should really be done in earth frame, to avoid 10Hz wobbles if pilot yaws and the controller is applying significant pitch or roll
+        // note: GPS upsampling should really be done in earth frame, to avoid 10Hz wobbles if pilot yaws and the controller is applying significant pitch or roll
         autopilotAngle[i] = pt3FilterApply(&ap.upsampleLpfBF[i], ap.pidSumBF.v[i]);
     }
 
@@ -567,6 +582,7 @@ bool positionControl(void)
         DEBUG_SET(DEBUG_AUTOPILOT_POSITION, 2, lrintf(debugPidSumEF.v[debugAxis] * 10));  // deg * 10
         DEBUG_SET(DEBUG_AUTOPILOT_POSITION, 3, lrintf(autopilotAngle[debugAxis] * 10));   // deg * 10
     }
+
     return true;
 }
 
