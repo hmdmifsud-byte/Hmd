@@ -150,6 +150,7 @@ bool mtOpticalflowDetect(opticalflowDev_t * dev, rangefinderType_e mtRangefinder
     dev->delayMs = deviceConf->delayMs;
     dev->minRangeCm = MT_OPTICALFLOW_MIN_RANGE;
     dev->minQualityThreshold = MT_OPFLOW_MIN_QUALITY_THRESHOLD;
+    dev->gyroSampleDelay = 7;
 
     dev->init   = &mtOpticalflowInit;
     dev->update = &mtOpticalflowUpdate;

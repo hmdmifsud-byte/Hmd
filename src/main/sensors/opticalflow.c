@@ -64,10 +64,6 @@
 #define OPTICALFLOW_CALIBRATION_DURATION_MS 30000
 #define RATE_SCALE_RESOLUTION (1000.0f)
 
-// Delay between gyro rotation and corresponding optical flow
-// TODO make this sensor dependent
-//#define GYRO_SAMPLE_DELAY 3 // This works for UPT1
-#define GYRO_SAMPLE_DELAY 7 // This works for MTF02P
 
 #define ROTATION_GYRO_LIMIT (float)200.0
 
@@ -189,13 +185,14 @@ void opticalflowProcess(void) {
         // There is a delay between a detected gyro motion and this
         // being seen in the optical flow output
         static uint8_t gyroSampleIndex = 0;
-        static float xRotation[GYRO_SAMPLE_DELAY];
-        static float yRotation[GYRO_SAMPLE_DELAY];
+        static float xRotation[MAX_GYRO_SAMPLE_DELAY];
+        static float yRotation[MAX_GYRO_SAMPLE_DELAY];
 
-        gyroSampleIndex = (gyroSampleIndex + 1) % GYRO_SAMPLE_DELAY;
+        const uint8_t sampleDelay = opticalflow.dev.gyroSampleDelay;
+        gyroSampleIndex = (gyroSampleIndex + 1) % sampleDelay;
         xRotation[gyroSampleIndex] = (float)gyroGetFilteredDownsampled(X);
         yRotation[gyroSampleIndex] = -(float)gyroGetFilteredDownsampled(Y);
-        delayedGyroSampleIndex = (gyroSampleIndex + 1) % GYRO_SAMPLE_DELAY;
+        delayedGyroSampleIndex = (gyroSampleIndex + 1) % sampleDelay;
 
         DEBUG_SET(DEBUG_OPTICALFLOW, 0, lrintf(processed.x * 1000));
         DEBUG_SET(DEBUG_OPTICALFLOW, 1, lrintf(processed.y * 1000));

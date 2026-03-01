@@ -346,6 +346,7 @@ bool upt1OpticalflowDetect(opticalflowDev_t *dev)
     dev->delayMs = 20;  // 50Hz frame rate = 20ms period
     dev->minRangeCm = UPT1_OPTICALFLOW_MIN_RANGE / 10;  // Convert mm to cm
     dev->minQualityThreshold = UPT1_OPFLOW_MIN_QUALITY_THRESHOLD;
+    dev->gyroSampleDelay = 3;
 
     dev->init = &upt1OpticalflowInit;
     dev->update = &upt1OpticalflowUpdate;
