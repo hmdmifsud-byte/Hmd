@@ -87,7 +87,7 @@ PG_RESET_TEMPLATE(positionConfig_t, positionConfig,
     .rangefinder_max_range_cm = 400,
 );
 
-#if defined(USE_BARO) || defined(USE_GPS)
+#if defined(USE_BARO) || defined(USE_GPS) || defined(USE_RANGEFINDER)
 void calculateEstimatedAltitude(void)
 {
     static bool wasArmed = false;
@@ -289,7 +289,7 @@ void calculateEstimatedAltitude(void)
 #endif
 }
 
-#endif //defined(USE_BARO) || defined(USE_GPS)
+#endif //defined(USE_BARO) || defined(USE_GPS) || defined(USE_RANGEFINDER)
 
 float getAltitudeCm(void)
 {
