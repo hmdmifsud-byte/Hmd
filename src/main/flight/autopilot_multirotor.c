@@ -36,6 +36,7 @@
 #include "flight/position.h"
 #include "flight/position_estimator.h"
 #include "rx/rx.h"
+#include "sensors/acceleration.h"
 #include "sensors/gyro.h"
 #include "sensors/opticalflow.h"
 #include "sensors/rangefinder.h"
@@ -53,6 +54,7 @@
 #define POSITION_OF_I_SCALE    0.0021f
 #define POSITION_OF_II_SCALE   (0.25f * POSITION_OF_I_SCALE)  // Slow integral is 25% of I gain
 #define POSITION_OF_D_SCALE    0.00011f
+#define POSITION_OF_A_SCALE    0.0001f
 #define POSITION_GPS_P_SCALE   0.0012f
 #define POSITION_GPS_I_SCALE   0.0001f
 #define POSITION_GPS_D_SCALE   0.0015f
@@ -191,6 +193,7 @@ void autopilotInit(void)
     positionOFPidCoeffs.Ki = cfg->positionI * POSITION_OF_I_SCALE;
     positionOFPidCoeffs.Kii = cfg->positionII * POSITION_OF_II_SCALE;
     positionOFPidCoeffs.Kd = cfg->positionD * POSITION_OF_D_SCALE;
+    positionOFPidCoeffs.Kf = cfg->positionA * POSITION_OF_A_SCALE;
 #endif
     positionGPSPidCoeffs.Kp = cfg->positionP * POSITION_GPS_P_SCALE;
     positionGPSPidCoeffs.Ki = cfg->positionI * POSITION_GPS_I_SCALE;
@@ -371,9 +374,25 @@ bool positionControl(void)
             float pidD = -pt2FilterApply(&flowDLpf[axis], delta) * positionOFPidCoeffs.Kd;
             pidSum.v[axis] += pidD;
 
+            // Note that this is in craft frame and so is not rotated to the axis we are trying to hold
+            // but zero movement on the axis is the same regardless of rotation
+
+            // Note that the gyro and optical flow meter measure rotation around the X axis
+            // for roll and around the Y axis for pitch, whereas the acceleromter measures
+            // acceleration along the X axis (fore/aft) and the Y axis (left right)
+            // So we swap axis in this line
+            float pidA;
+            if (axis == X) {
+                pidA = acc.accADC.v[Y] * positionOFPidCoeffs.Kf;
+            } else {
+                pidA = acc.accADC.v[X] * positionOFPidCoeffs.Kf;
+            }
+            pidSum.v[axis] += pidA;
+
             // Debug: P, I+II, D, PIDsum per axis
             DEBUG_SET(DEBUG_AUTOPILOT_PID, 0 + axis, lrintf(pidP * 100));
-            DEBUG_SET(DEBUG_AUTOPILOT_PID, 2 + axis, lrintf((pidI + pidII) * 100));
+//            DEBUG_SET(DEBUG_AUTOPILOT_PID, 2 + axis, lrintf((pidI + pidII) * 100));
+            DEBUG_SET(DEBUG_AUTOPILOT_PID, 2 + axis, lrintf(pidA * 100));
             DEBUG_SET(DEBUG_AUTOPILOT_PID, 4 + axis, lrintf(pidD * 100));
         }
 
