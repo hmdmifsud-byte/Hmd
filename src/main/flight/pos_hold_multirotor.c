@@ -170,10 +170,14 @@ void updatePosHold(timeUs_t currentTimeUs) {
 #ifdef USE_OPTICALFLOW
         updateOpticalFlowPosition();
 #endif
+        posHoldCheckSticks();
         posHold.areSensorsOk = sensorsOk();
         if (posHold.areSensorsOk) {
-            posHoldCheckSticks();
             posHold.isControlOk = positionControl(); // false only on sanity check failure
+        } else {
+            for (unsigned i = 0; i < RP_AXIS_COUNT; i++) {
+                autopilotAngle[i] = 0.0f;
+            }
         }
     }
 }
